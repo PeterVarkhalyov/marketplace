@@ -3,10 +3,14 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 
 from catalog.forms import ContactForm
+from catalog.models import Product
 
 
 def home(request: HttpRequest) -> HttpResponse:
     """Отобразить главную страницу каталога."""
+
+    latest_products = list(Product.objects.order_by("-created_at", "-id")[:5])
+    print("Последние 5 созданных продуктов:", latest_products)
 
     return render(request, "home.html")
 
