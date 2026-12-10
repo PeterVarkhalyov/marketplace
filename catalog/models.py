@@ -54,3 +54,17 @@ class Product(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+
+class Contact(models.Model):
+    country = models.CharField(max_length=255, verbose_name="Страна", help_text="Введите страну")
+    inn = models.CharField(max_length=255, verbose_name="ИНН", help_text="Введите ИНН")
+    address = models.TextField(verbose_name="Адрес", help_text="Введите адрес")
+
+    class Meta:
+        verbose_name = "Контакт"
+        verbose_name_plural = "Контакты"
+        ordering = ["country", "inn"]
+
+    def __str__(self) -> str:
+        return f"{self.inn}, {self.country}: {self.address}"

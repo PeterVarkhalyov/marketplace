@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from catalog.models import Category, Product
+from catalog.models import Category, Contact, Product
 
 
 @admin.register(Category)
@@ -23,3 +23,9 @@ class ProductAdmin(admin.ModelAdmin):
         "name",
         "description",
     )
+
+
+@admin.register(Contact)
+class ContactAdmin(admin.ModelAdmin):
+    list_display = ("id", "country", "inn", "address")
+    search_fields = ("country", "inn", "address")

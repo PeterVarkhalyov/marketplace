@@ -3,7 +3,7 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 
 from catalog.forms import ContactForm
-from catalog.models import Product
+from catalog.models import Contact, Product
 
 
 def home(request: HttpRequest) -> HttpResponse:
@@ -32,4 +32,6 @@ def contacts(request: HttpRequest) -> HttpResponse:
         messages.success(request, "Ваше сообщение успешно отправлено.")
         return redirect("catalog:contacts")
 
-    return render(request, "contacts.html", {"form": form})
+    contact_entries = Contact.objects.all()
+
+    return render(request, "contacts.html", {"form": form, "contacts": contact_entries})
