@@ -1,0 +1,16 @@
+<header class="d-flex flex-column flex-md-row align-items-center p-3 px-md-4 mb-3 bg-white border-bottom box-shadow">
+    <a class="my-0 me-md-auto h5 fw-normal text-decoration-none text-dark"
+       href="{% url 'catalog:home' %}">
+        Skystore
+    </a>
+    <nav class="ms-md-5">
+        <a class="p-2 btn {% if request.resolver_match.url_name == 'home' or request.resolver_match.url_name == 'product_detail' %}btn-primary{% else %}btn-outline-primary{% endif %}"
+           href="{% url 'catalog:home' %}">
+            Каталог
+        </a>
+        <a class="p-2 btn {% if request.resolver_match.url_name == 'contacts' %}btn-primary{% else %}btn-outline-primary{% endif %}"
+           href="{% url 'catalog:contacts' %}">
+            Контакты
+        </a>
+    </nav>
+</header>
