@@ -1,0 +1,91 @@
+[
+  {
+    "model": "catalog.category",
+    "pk": 1,
+    "fields": {
+      "name": "Процессоры",
+      "description": "Процессоры для ПК"
+    }
+  },
+  {
+    "model": "catalog.category",
+    "pk": 2,
+    "fields": {
+      "name": "Материнские платы",
+      "description": "Материнские платы для сборки и/или модернизации ПК"
+    }
+  },
+  {
+    "model": "catalog.category",
+    "pk": 3,
+    "fields": {
+      "name": "Оперативная память",
+      "description": "Модули оперативной памяти для ПК"
+    }
+  },
+  {
+    "model": "catalog.product",
+    "pk": 1,
+    "fields": {
+      "name": "AMD Ryzen 5 5600X OEM",
+      "description": "Шестиядерный процессор AMD Ryzen 5 5600X",
+      "image": "",
+      "category": 1,
+      "price": "11999.000000000000000000",
+      "created_at": "2026-12-10T00:00:00Z",
+      "updated_at": "2026-12-10T00:00:00Z"
+    }
+  },
+  {
+    "model": "catalog.product",
+    "pk": 2,
+    "fields": {
+      "name": "AMD Ryzen 7 9800X3D OEM",
+      "description": "Восьмиядерный игровой процессор AMD Ryzen 7 9800X3D",
+      "image": "",
+      "category": 1,
+      "price": "40990.000000000000000000",
+      "created_at": "2026-12-10T00:00:00Z",
+      "updated_at": "2026-12-10T00:00:00Z"
+    }
+  },
+  {
+    "model": "catalog.product",
+    "pk": 3,
+    "fields": {
+      "name": "MSI B550-A PRO",
+      "description": "Материнская плата MSI B550-A PRO на базе чипсета AMD B550",
+      "image": "",
+      "category": 2,
+      "price": "13999.000000000000000000",
+      "created_at": "2026-12-10T00:00:00Z",
+      "updated_at": "2026-12-10T00:00:00Z"
+    }
+  },
+  {
+    "model": "catalog.product",
+    "pk": 4,
+    "fields": {
+      "name": "ADATA XPG GAMMIX D35 DDR4 16 ГБ",
+      "description": "Комплект оперативной памяти DDR4 объёмом 16 ГБ",
+      "image": "",
+      "category": 3,
+      "price": "5199.000000000000000000",
+      "created_at": "2026-12-10T00:00:00Z",
+      "updated_at": "2026-12-10T00:00:00Z"
+    }
+  },
+  {
+    "model": "catalog.product",
+    "pk": 5,
+    "fields": {
+      "name": "ADATA XPG Lancer Blade DDR5 32 ГБ",
+      "description": "Комплект оперативной памяти DDR5 объёмом 32 ГБ",
+      "image": "",
+      "category": 3,
+      "price": "12999.000000000000000000",
+      "created_at": "2026-12-10T00:00:00Z",
+      "updated_at": "2026-12-10T00:00:00Z"
+    }
+  }
+]
