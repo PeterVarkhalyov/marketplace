@@ -12,5 +12,9 @@
            href="{% url 'catalog:contacts' %}">
             Контакты
         </a>
+        <a class="p-2 btn {% if request.resolver_match.url_name == 'product_create' %}btn-primary{% else %}btn-outline-success{% endif %}"
+           href="{% url 'catalog:product_create' %}">
+            Добавить товар
+        </a>
     </nav>
 </header>
