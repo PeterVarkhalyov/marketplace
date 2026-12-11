@@ -10,11 +10,11 @@ from catalog.models import Contact, Product
 def home(request: HttpRequest) -> HttpResponse:
     """Отобразить главную страницу каталога."""
 
-    products_queryset = Product.objects.select_related("category").order_by("-created_at", "-id")
-    latest_products = list(products_queryset[:5])
+    products_queryset = Product.objects.all()
+    latest_products = list(products_queryset.order_by("-created_at", "-id")[:5])
     print("Последние 5 созданных продуктов:", latest_products)
 
-    paginator = Paginator(products_queryset, 6)
+    paginator = Paginator(products_queryset.select_related("category"), 6)
     page_obj = paginator.get_page(request.GET.get("page"))
 
     return render(request, "home.html", {"products": page_obj, "page_obj": page_obj})
@@ -53,7 +53,10 @@ def product_detail(request: HttpRequest, pk: int) -> HttpResponse:
 def product_create(request: HttpRequest) -> HttpResponse:
     """Создать новый продукт на основании данных формы."""
 
-    form = ProductForm(request.POST or None, request.FILES or None)
+    if request.method == "POST":
+        form = ProductForm(request.POST, request.FILES)
+    else:
+        form = ProductForm()
 
     if request.method == "POST" and form.is_valid():
         product = form.save()
