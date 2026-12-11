@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.name }} — Skystore{% endblock %}
+
+{% block content %}
+    <div class="card shadow-sm my-5">
+        <div class="row g-0">
+            <div class="col-md-5">
+                {% if product.image %}
+                    <img src="{{ product.image.url }}"
+                         class="img-fluid rounded-start w-100"
+                         alt="{{ product.name }}">
+                {% else %}
+                    <div class="d-flex align-items-center justify-content-center bg-light h-100 p-5 text-muted">
+                        Изображение отсутствует
+                    </div>
+                {% endif %}
+            </div>
+            <div class="col-md-7">
+                <div class="card-body p-4">
+                    <h1 class="card-title mb-3">{{ product.name }}</h1>
+                    <p class="fs-3 fw-semibold text-primary">{{ product.price|floatformat:2 }} ₽</p>
+
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">ID товара</dt>
+                        <dd class="col-sm-8">{{ product.id }}</dd>
+
+                        <dt class="col-sm-4">Категория</dt>
+                        <dd class="col-sm-8">
+                            {% if product.category %}
+                                {{ product.category.name }}
+                            {% else %}
+                                Без категории
+                            {% endif %}
+                        </dd>
+
+                        <dt class="col-sm-4">Описание</dt>
+                        <dd class="col-sm-8">{{ product.description|default:"Описание отсутствует" }}</dd>
+
+                        <dt class="col-sm-4">Изображение</dt>
+                        <dd class="col-sm-8">
+                            {% if product.image %}
+                                {{ product.image.name }}
+                            {% else %}
+                                Не загружено
+                            {% endif %}
+                        </dd>
+
+                        <dt class="col-sm-4">Дата создания</dt>
+                        <dd class="col-sm-8">{{ product.created_at|date:"d.m.Y H:i" }}</dd>
+
+                        <dt class="col-sm-4">Дата изменения</dt>
+                        <dd class="col-sm-8">{{ product.updated_at|date:"d.m.Y H:i" }}</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

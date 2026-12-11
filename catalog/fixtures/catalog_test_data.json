@@ -29,7 +29,7 @@
     "fields": {
       "name": "AMD Ryzen 5 5600X OEM",
       "description": "Шестиядерный процессор AMD Ryzen 5 5600X",
-      "image": "",
+      "image": "catalog/image/amd-ryzen-5-5600x-oem.webp",
       "category": 1,
       "price": "11999.000000000000000000",
       "created_at": "2026-12-10T00:00:00Z",
@@ -42,7 +42,7 @@
     "fields": {
       "name": "AMD Ryzen 7 9800X3D OEM",
       "description": "Восьмиядерный игровой процессор AMD Ryzen 7 9800X3D",
-      "image": "",
+      "image": "catalog/image/amd-ryzen-7-9800x3d-oem.webp",
       "category": 1,
       "price": "40990.000000000000000000",
       "created_at": "2026-12-10T00:00:00Z",
@@ -55,7 +55,7 @@
     "fields": {
       "name": "MSI B550-A PRO",
       "description": "Материнская плата MSI B550-A PRO на базе чипсета AMD B550",
-      "image": "",
+      "image": "catalog/image/msi-b550-a-pro.webp",
       "category": 2,
       "price": "13999.000000000000000000",
       "created_at": "2026-12-10T00:00:00Z",
@@ -68,7 +68,7 @@
     "fields": {
       "name": "ADATA XPG GAMMIX D35 DDR4 16 ГБ",
       "description": "Комплект оперативной памяти DDR4 объёмом 16 ГБ",
-      "image": "",
+      "image": "catalog/image/adata-xpg-gammix-d35-ddr4-16gb.webp",
       "category": 3,
       "price": "5199.000000000000000000",
       "created_at": "2026-12-10T00:00:00Z",
@@ -81,7 +81,7 @@
     "fields": {
       "name": "ADATA XPG Lancer Blade DDR5 32 ГБ",
       "description": "Комплект оперативной памяти DDR5 объёмом 32 ГБ",
-      "image": "",
+      "image": "catalog/image/adata-xpg-lancer-blade-ddr5-32gb.webp",
       "category": 3,
       "price": "12999.000000000000000000",
       "created_at": "2026-12-10T00:00:00Z",
