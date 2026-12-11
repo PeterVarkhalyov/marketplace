@@ -12,7 +12,7 @@ def home(request: HttpRequest) -> HttpResponse:
     latest_products = list(Product.objects.order_by("-created_at", "-id")[:5])
     print("Последние 5 созданных продуктов:", latest_products)
 
-    return render(request, "home.html")
+    return render(request, "home.html", {"products": latest_products})
 
 
 def contacts(request: HttpRequest) -> HttpResponse:
