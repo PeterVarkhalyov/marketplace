@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.http import HttpRequest, HttpResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 
 from catalog.forms import ContactForm
 from catalog.models import Contact, Product
@@ -35,3 +35,11 @@ def contacts(request: HttpRequest) -> HttpResponse:
     contact_entries = Contact.objects.all()
 
     return render(request, "contacts.html", {"form": form, "contacts": contact_entries})
+
+
+def product_detail(request: HttpRequest, pk: int) -> HttpResponse:
+    """Отобразить подробную информацию о выбранном продукте."""
+
+    product = get_object_or_404(Product.objects.select_related("category"), pk=pk)
+
+    return render(request, "product_detail.html", {"product": product})
