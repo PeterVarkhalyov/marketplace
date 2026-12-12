@@ -1,66 +1,80 @@
+from typing import Any
+
 from django.contrib import messages
-from django.core.paginator import Paginator
+from django.db.models import QuerySet
 from django.http import HttpRequest, HttpResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect
+from django.urls import reverse
+from django.views.generic import CreateView, DetailView, ListView, TemplateView
 
 from catalog.forms import ContactForm, ProductForm
 from catalog.models import Contact, Product
 
 
-def home(request: HttpRequest) -> HttpResponse:
+class HomeView(ListView):
     """Отобразить главную страницу каталога."""
 
-    products_queryset = Product.objects.all()
-    latest_products = list(products_queryset.order_by("-created_at", "-id")[:5])
-    print("Последние 5 созданных продуктов:", latest_products)
+    model = Product
+    template_name = "home.html"
+    context_object_name = "products"
+    paginate_by = 6
 
-    paginator = Paginator(products_queryset.select_related("category"), 6)
-    page_obj = paginator.get_page(request.GET.get("page"))
+    def get_queryset(self) -> QuerySet[Product]:
+        products_queryset = Product.objects.all()
+        latest_products = list(products_queryset.order_by("-created_at", "-id")[:5])
+        print("Последние 5 созданных продуктов:", latest_products)
 
-    return render(request, "home.html", {"products": page_obj, "page_obj": page_obj})
+        return products_queryset.select_related("category")
 
 
-def contacts(request: HttpRequest) -> HttpResponse:
+class ContactsView(TemplateView):
     """Отобразить страницу контактов и обработать форму обратной связи."""
 
-    form = ContactForm(request.POST or None)
+    template_name = "contacts.html"
 
-    if request.method == "POST" and form.is_valid():
-        print(
-            "Получены данные формы обратной связи:",
-            {
-                "name": form.cleaned_data["name"],
-                "phone": form.cleaned_data["phone"],
-                "message": form.cleaned_data["message"],
-            },
-        )
-        messages.success(request, "Ваше сообщение успешно отправлено.")
-        return redirect("catalog:contacts")
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
+        context.setdefault("form", ContactForm())
+        context["contacts"] = Contact.objects.all()
+        return context
 
-    contact_entries = Contact.objects.all()
+    def post(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+        form = ContactForm(request.POST)
 
-    return render(request, "contacts.html", {"form": form, "contacts": contact_entries})
+        if form.is_valid():
+            print(
+                "Получены данные формы обратной связи:",
+                {
+                    "name": form.cleaned_data["name"],
+                    "phone": form.cleaned_data["phone"],
+                    "message": form.cleaned_data["message"],
+                },
+            )
+            messages.success(request, "Ваше сообщение успешно отправлено.")
+            return redirect("catalog:contacts")
+
+        return self.render_to_response(self.get_context_data(form=form))
 
 
-def product_detail(request: HttpRequest, pk: int) -> HttpResponse:
+class ProductDetailView(DetailView):
     """Отобразить подробную информацию о выбранном продукте."""
 
-    product = get_object_or_404(Product.objects.select_related("category"), pk=pk)
+    model = Product
+    queryset = Product.objects.select_related("category")
+    template_name = "product_detail.html"
+    context_object_name = "product"
 
-    return render(request, "product_detail.html", {"product": product})
 
-
-def product_create(request: HttpRequest) -> HttpResponse:
+class ProductCreateView(CreateView):
     """Создать новый продукт на основании данных формы."""
 
-    if request.method == "POST":
-        form = ProductForm(request.POST, request.FILES)
-    else:
-        form = ProductForm()
+    form_class = ProductForm
+    template_name = "product_form.html"
 
-    if request.method == "POST" and form.is_valid():
-        product = form.save()
-        messages.success(request, f"Товар «{product.name}» успешно добавлен.")
-        return redirect("catalog:product_detail", pk=product.pk)
+    def form_valid(self, form: ProductForm) -> HttpResponse:
+        response = super().form_valid(form)
+        messages.success(self.request, f"Товар «{self.object.name}» успешно добавлен.")
+        return response
 
-    return render(request, "product_form.html", {"form": form})
+    def get_success_url(self) -> str:
+        return reverse("catalog:product_detail", kwargs={"pk": self.object.pk})
