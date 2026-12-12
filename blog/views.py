@@ -1,7 +1,10 @@
 from typing import Any
 
+from django.conf import settings
 from django.contrib import messages
-from django.db.models import F, QuerySet
+from django.core.mail import send_mail
+from django.db import transaction
+from django.db.models import QuerySet
 from django.http import HttpResponse
 from django.urls import reverse, reverse_lazy
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
@@ -30,8 +33,20 @@ class BlogPostDetailView(DetailView):
 
     def get_object(self, queryset: QuerySet[BlogPost] | None = None) -> BlogPost:
         post = super().get_object(queryset)
-        BlogPost.objects.filter(pk=post.pk).update(views_count=F("views_count") + 1)
-        post.refresh_from_db(fields=("views_count",))
+
+        with transaction.atomic():
+            post = BlogPost.objects.select_for_update().get(pk=post.pk)
+            post.views_count += 1
+            post.save(update_fields=("views_count",))
+
+            if post.views_count == 100:
+                send_mail(
+                    subject=f"Статья «{post.title}» набрала 100 просмотров",
+                    message=(f"Поздравляем! Статья «{post.title}» достигла отметки " "в 100 просмотров."),
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[settings.BLOG_NOTIFICATION_EMAIL],
+                )
+
         return post
 
 
