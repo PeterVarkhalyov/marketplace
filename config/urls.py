@@ -5,6 +5,7 @@ from django.urls import URLPattern, URLResolver, include, path
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("admin/", admin.site.urls),
+    path("blog/", include("blog.urls", namespace="blog")),
     path("", include("catalog.urls", namespace="catalog")),
 ]
 

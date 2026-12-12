@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Блог — Skystore{% endblock %}
+
+{% block page_header %}
+    <div class="pricing-header px-3 py-3 pt-md-5 pb-md-4 mx-auto text-center">
+        <h1 class="display-4">Блог</h1>
+        <p class="lead">Новости и полезные материалы о компьютерных комплектующих</p>
+        <a class="btn btn-success" href="{% url 'blog:post_create' %}">Добавить запись</a>
+    </div>
+{% endblock %}
+
+{% block content %}
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+        {% for post in posts %}
+            <div class="col">
+                <article class="card h-100 shadow-sm">
+                    {% if post.preview %}
+                        <img src="{{ post.preview.url }}"
+                             class="card-img-top"
+                             style="height: 220px; object-fit: cover;"
+                             alt="{{ post.title }}">
+                    {% else %}
+                        <div class="d-flex align-items-center justify-content-center bg-light text-muted"
+                             style="height: 220px;">
+                            Превью отсутствует
+                        </div>
+                    {% endif %}
+                    <div class="card-body d-flex flex-column">
+                        <div class="mb-2">
+                            {% if post.is_published %}
+                                <span class="badge text-bg-success">Опубликовано</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary">Черновик</span>
+                            {% endif %}
+                        </div>
+                        <h2 class="h4 card-title">{{ post.title }}</h2>
+                        <p class="card-text flex-grow-1">{{ post.content|truncatechars:180 }}</p>
+                        <p class="small text-muted mb-3">
+                            {{ post.created_at|date:"d.m.Y H:i" }} · Просмотров: {{ post.views_count }}
+                        </p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a class="btn btn-outline-primary"
+                               href="{% url 'blog:post_detail' post.pk %}">Подробнее</a>
+                            <a class="btn btn-outline-secondary"
+                               href="{% url 'blog:post_update' post.pk %}">Изменить</a>
+                            <a class="btn btn-outline-danger"
+                               href="{% url 'blog:post_delete' post.pk %}">Удалить</a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        {% empty %}
+            <div class="col-12">
+                <div class="alert alert-info text-center">Записи пока не добавлены.</div>
+            </div>
+        {% endfor %}
+    </div>
+{% endblock %}
