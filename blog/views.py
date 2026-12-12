@@ -17,6 +17,9 @@ class BlogPostListView(ListView):
     template_name = "blog/post_list.html"
     context_object_name = "posts"
 
+    def get_queryset(self) -> QuerySet[BlogPost]:
+        return BlogPost.objects.filter(is_published=True)
+
 
 class BlogPostDetailView(DetailView):
     """Вывести подробную информацию о блоговой записи."""
@@ -54,14 +57,12 @@ class BlogPostUpdateView(UpdateView):
     model = BlogPost
     form_class = BlogPostForm
     template_name = "blog/post_form.html"
+    success_url = "/blog/{id}/"
 
     def form_valid(self, form: BlogPostForm) -> HttpResponse:
         response = super().form_valid(form)
         messages.success(self.request, f"Запись «{self.object.title}» успешно обновлена.")
         return response
-
-    def get_success_url(self) -> str:
-        return reverse("blog:post_detail", kwargs={"pk": self.object.pk})
 
 
 class BlogPostDeleteView(DeleteView):
