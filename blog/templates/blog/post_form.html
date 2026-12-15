@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}{% if object %}Редактирование{% else %}Новая запись{% endif %} — Блог Skystore{% endblock %}
+
+{% block page_header %}
+    <div class="pricing-header px-3 py-3 pt-md-5 pb-md-4 mx-auto text-center">
+        <h1 class="display-4">
+            {% if object %}Редактирование записи{% else %}Новая запись{% endif %}
+        </h1>
+    </div>
+{% endblock %}
+
+{% block content %}
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-sm mb-5">
+                <div class="card-body p-4">
+                    <form method="post" enctype="multipart/form-data" novalidate>
+                        {% csrf_token %}
+
+                        {% for error in form.non_field_errors %}
+                            <div class="alert alert-danger">{{ error }}</div>
+                        {% endfor %}
+
+                        {% for field in form %}
+                            {% if field.name == "is_published" %}
+                                <div class="form-check mb-3">
+                                    {{ field }}
+                                    <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                </div>
+                            {% else %}
+                                <div class="mb-3">
+                                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                    {{ field }}
+                                    {% for error in field.errors %}
+                                        <div class="invalid-feedback d-block">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">Сохранить</button>
+                            {% if object %}
+                                <a class="btn btn-outline-secondary"
+                                   href="{% url 'blog:post_detail' object.pk %}">Отмена</a>
+                            {% else %}
+                                <a class="btn btn-outline-secondary" href="{% url 'blog:post_list' %}">Отмена</a>
+                            {% endif %}
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
