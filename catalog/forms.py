@@ -1,4 +1,5 @@
 import re
+from decimal import Decimal
 
 from django import forms
 from django.core.exceptions import ValidationError
@@ -89,3 +90,9 @@ class ProductForm(forms.ModelForm):
         description = self.cleaned_data["description"]
         validate_product_text(description)
         return description
+
+    def clean_price(self) -> Decimal:
+        price: Decimal = self.cleaned_data["price"]
+        if price <= 0:
+            raise ValidationError("Цена товара не может быть отрицательной или нулевой.", code="negative_price")
+        return price
