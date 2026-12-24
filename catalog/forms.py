@@ -75,6 +75,12 @@ class ContactForm(forms.Form):
     )
 
 
+class ProductImageInput(forms.ClearableFileInput):
+    template_name = "catalog/widgets/product_image_input.html"
+    initial_text = "Текущее изображение"
+    clear_checkbox_label = "Убрать изображение у товара"
+
+
 class ProductImageField(forms.ImageField):
     default_error_messages = {"invalid_image": "Файл повреждён или не является изображением."}
 
@@ -111,7 +117,7 @@ class ProductForm(forms.ModelForm):
         widgets = {
             "name": forms.TextInput(attrs={"placeholder": "Название товара"}),
             "description": forms.Textarea(attrs={"placeholder": "Описание товара", "rows": 5}),
-            "image": forms.ClearableFileInput(attrs={"accept": ",".join(PRODUCT_IMAGE_EXTENSIONS)}),
+            "image": ProductImageInput(attrs={"accept": ",".join(PRODUCT_IMAGE_EXTENSIONS)}),
             "price": forms.NumberInput(attrs={"min": "0", "step": "0.01"}),
         }
 
