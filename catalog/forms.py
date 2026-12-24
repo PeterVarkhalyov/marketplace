@@ -1,6 +1,48 @@
+import re
+
 from django import forms
+from django.core.exceptions import ValidationError
 
 from catalog.models import Product
+
+FORBIDDEN_PRODUCT_WORDS = (
+    "казино",
+    "криптовалюта",
+    "крипта",
+    "биржа",
+    "дешево",
+    "дёшево",
+    "бесплатно",
+    "обман",
+    "полиция",
+    "радар",
+    "casino",
+    "cryptocurrency",
+    "cryptocurrencies",
+    "crypto",
+    "exchange",
+    "cheap",
+    "free",
+    "fraud",
+    "deception",
+    "scam",
+    "police",
+    "radar",
+)
+FORBIDDEN_PRODUCT_WORD_PATTERN = re.compile(
+    r"\b(?:" + "|".join(map(re.escape, FORBIDDEN_PRODUCT_WORDS)) + r")\b",
+    re.IGNORECASE,
+)
+
+
+def validate_product_text(value: str | None) -> None:
+    match = FORBIDDEN_PRODUCT_WORD_PATTERN.search(value or "")
+    if match:
+        raise ValidationError(
+            "Слово «%(word)s» нельзя использовать в товаре.",
+            code="forbidden_word",
+            params={"word": match.group()},
+        )
 
 
 class ContactForm(forms.Form):
@@ -23,7 +65,7 @@ class ContactForm(forms.Form):
 
 
 class ProductForm(forms.ModelForm):
-    """Форма создания нового продукта."""
+    """Форма создания и редактирования товара."""
 
     class Meta:
         model = Product
@@ -37,3 +79,13 @@ class ProductForm(forms.ModelForm):
             "category": forms.Select(attrs={"class": "form-select"}),
             "price": forms.NumberInput(attrs={"class": "form-control", "min": "0", "step": "0.01"}),
         }
+
+    def clean_name(self) -> str:
+        name = self.cleaned_data["name"]
+        validate_product_text(name)
+        return name
+
+    def clean_description(self) -> str | None:
+        description = self.cleaned_data["description"]
+        validate_product_text(description)
+        return description
