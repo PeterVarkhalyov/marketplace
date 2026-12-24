@@ -1,5 +1,6 @@
 import re
 from decimal import Decimal
+from typing import Any
 
 from django import forms
 from django.core.exceptions import ValidationError
@@ -72,14 +73,19 @@ class ProductForm(forms.ModelForm):
         model = Product
         fields = ("name", "description", "image", "category", "price")
         widgets = {
-            "name": forms.TextInput(attrs={"class": "form-control", "placeholder": "Название товара"}),
-            "description": forms.Textarea(
-                attrs={"class": "form-control", "placeholder": "Описание товара", "rows": 5}
-            ),
-            "image": forms.ClearableFileInput(attrs={"class": "form-control", "accept": "image/*"}),
-            "category": forms.Select(attrs={"class": "form-select"}),
-            "price": forms.NumberInput(attrs={"class": "form-control", "min": "0", "step": "0.01"}),
+            "name": forms.TextInput(attrs={"placeholder": "Название товара"}),
+            "description": forms.Textarea(attrs={"placeholder": "Описание товара", "rows": 5}),
+            "image": forms.ClearableFileInput(attrs={"accept": "image/*"}),
+            "price": forms.NumberInput(attrs={"min": "0", "step": "0.01"}),
         }
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+
+        for field in self.fields.values():
+            css_class = "form-select" if isinstance(field, forms.ModelChoiceField) else "form-control"
+            attrs = field.widget.attrs
+            attrs["class"] = f"{attrs.get('class', '')} {css_class}".strip()
 
     def clean_name(self) -> str:
         name = self.cleaned_data["name"]
