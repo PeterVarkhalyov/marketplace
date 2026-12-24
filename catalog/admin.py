@@ -1,5 +1,6 @@
 from django.contrib import admin
 
+from catalog.forms import ProductForm
 from catalog.models import Category, Contact, Product
 
 
@@ -17,6 +18,7 @@ class CategoryAdmin(admin.ModelAdmin):
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
+    form = ProductForm
     list_display = ("id", "name", "price", "category")
     list_filter = ("category",)
     search_fields = (

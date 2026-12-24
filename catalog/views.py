@@ -1,11 +1,12 @@
 from typing import Any
 
 from django.contrib import messages
+from django.contrib.messages.views import SuccessMessageMixin
 from django.db.models import QuerySet
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect
-from django.urls import reverse
-from django.views.generic import CreateView, DetailView, ListView, TemplateView
+from django.urls import reverse_lazy
+from django.views.generic import CreateView, DeleteView, DetailView, ListView, TemplateView, UpdateView
 
 from catalog.forms import ContactForm, ProductForm
 from catalog.models import Contact, Product
@@ -65,16 +66,29 @@ class ProductDetailView(DetailView):
     context_object_name = "product"
 
 
-class ProductCreateView(CreateView):
+class ProductCreateView(SuccessMessageMixin, CreateView):
     """Создать новый продукт на основании данных формы."""
 
     form_class = ProductForm
     template_name = "product_form.html"
+    success_message = "Товар «%(name)s» успешно добавлен."
 
-    def form_valid(self, form: ProductForm) -> HttpResponse:
-        response = super().form_valid(form)
-        messages.success(self.request, f"Товар «{self.object.name}» успешно добавлен.")
-        return response
 
-    def get_success_url(self) -> str:
-        return reverse("catalog:product_detail", kwargs={"pk": self.object.pk})
+class ProductUpdateView(SuccessMessageMixin, UpdateView):
+    """Редактировать существующий товар."""
+
+    model = Product
+    form_class = ProductForm
+    template_name = "product_form.html"
+    success_message = "Товар «%(name)s» успешно обновлён."
+
+
+class ProductDeleteView(SuccessMessageMixin, DeleteView):
+    """Удалить товар после отправки формы подтверждения."""
+
+    model = Product
+    template_name = "product_confirm_delete.html"
+    context_object_name = "product"
+    http_method_names = ["get", "post", "head", "options"]
+    success_url = reverse_lazy("catalog:home")
+    success_message = "Товар удалён."

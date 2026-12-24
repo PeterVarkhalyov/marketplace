@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Удаление товара — Skystore{% endblock %}
+
+{% block content %}
+    <div class="row justify-content-center my-5">
+        <div class="col-lg-7">
+            <div class="card border-danger shadow-sm">
+                <div class="card-body p-4">
+                    <h1 class="h3">Удалить товар «{{ product.name }}»?</h1>
+                    <form method="post" class="d-flex gap-2">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger">Удалить</button>
+                        <a href="{{ product.get_absolute_url }}" class="btn btn-outline-secondary">Отмена</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
