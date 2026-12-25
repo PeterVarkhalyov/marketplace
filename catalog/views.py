@@ -1,6 +1,7 @@
 from typing import Any
 
 from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.db.models import QuerySet
 from django.http import HttpRequest, HttpResponse
@@ -57,7 +58,7 @@ class ContactsView(TemplateView):
         return self.render_to_response(self.get_context_data(form=form))
 
 
-class ProductDetailView(DetailView):
+class ProductDetailView(LoginRequiredMixin, DetailView):
     """Отобразить подробную информацию о выбранном продукте."""
 
     model = Product
@@ -66,7 +67,7 @@ class ProductDetailView(DetailView):
     context_object_name = "product"
 
 
-class ProductCreateView(SuccessMessageMixin, CreateView):
+class ProductCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     """Создать новый продукт на основании данных формы."""
 
     form_class = ProductForm
@@ -74,7 +75,7 @@ class ProductCreateView(SuccessMessageMixin, CreateView):
     success_message = "Товар «%(name)s» успешно добавлен."
 
 
-class ProductUpdateView(SuccessMessageMixin, UpdateView):
+class ProductUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     """Редактировать существующий товар."""
 
     model = Product
@@ -83,7 +84,7 @@ class ProductUpdateView(SuccessMessageMixin, UpdateView):
     success_message = "Товар «%(name)s» успешно обновлён."
 
 
-class ProductDeleteView(SuccessMessageMixin, DeleteView):
+class ProductDeleteView(LoginRequiredMixin, SuccessMessageMixin, DeleteView):
     """Удалить товар после отправки формы подтверждения."""
 
     model = Product
