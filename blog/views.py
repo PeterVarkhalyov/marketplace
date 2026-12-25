@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import QuerySet
+from django.forms import ModelForm
 from django.http import HttpResponse
 from django.urls import reverse, reverse_lazy
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
@@ -57,12 +58,14 @@ class BlogPostCreateView(CreateView):
     form_class = BlogPostForm
     template_name = "blog/post_form.html"
 
-    def form_valid(self, form: BlogPostForm) -> HttpResponse:
+    def form_valid(self, form: ModelForm) -> HttpResponse:
         response = super().form_valid(form)
+        assert self.object is not None
         messages.success(self.request, f"Запись «{self.object.title}» успешно создана.")
         return response
 
     def get_success_url(self) -> str:
+        assert self.object is not None
         return reverse("blog:post_detail", kwargs={"pk": self.object.pk})
 
 
@@ -74,7 +77,7 @@ class BlogPostUpdateView(UpdateView):
     template_name = "blog/post_form.html"
     success_url = "/blog/{id}/"
 
-    def form_valid(self, form: BlogPostForm) -> HttpResponse:
+    def form_valid(self, form: ModelForm) -> HttpResponse:
         response = super().form_valid(form)
         messages.success(self.request, f"Запись «{self.object.title}» успешно обновлена.")
         return response

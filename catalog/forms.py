@@ -95,7 +95,7 @@ class ProductImageField(forms.ImageField):
 
         # Django определяет тип контента с помощью Pillow во время валидации изображений.
         image_type = getattr(image_file, "content_type", None)
-        allowed_extensions = PRODUCT_IMAGE_EXTENSIONS.get(image_type)
+        allowed_extensions = PRODUCT_IMAGE_EXTENSIONS.get(image_type) if isinstance(image_type, str) else None
         if allowed_extensions is None:
             raise ValidationError("Загрузите изображение в формате JPEG, WebP или PNG.", code="invalid_image_format")
 
@@ -130,12 +130,12 @@ class ProductForm(forms.ModelForm):
             attrs["class"] = f"{attrs.get('class', '')} {css_class}".strip()
 
     def clean_name(self) -> str:
-        name = self.cleaned_data["name"]
+        name: str = self.cleaned_data["name"]
         validate_product_text(name)
         return name
 
     def clean_description(self) -> str | None:
-        description = self.cleaned_data["description"]
+        description: str = self.cleaned_data["description"]
         validate_product_text(description)
         return description
 
