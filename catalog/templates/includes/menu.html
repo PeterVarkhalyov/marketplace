@@ -21,6 +21,10 @@
                href="{% url 'catalog:product_create' %}">
                 Добавить товар
             </a>
+            <a class="p-2 btn {% if request.resolver_match.view_name == 'users:profile' %}btn-primary{% else %}btn-outline-primary{% endif %}"
+               href="{% url 'users:profile' %}">
+                Профиль
+            </a>
             <form method="post" action="{% url 'users:logout' %}" class="m-0">
                 {% csrf_token %}
                 <button type="submit" class="p-2 btn btn-outline-secondary">Выйти</button>

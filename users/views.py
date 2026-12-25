@@ -1,16 +1,21 @@
+from typing import cast
+
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView
+from django.contrib.messages.views import SuccessMessageMixin
 from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
+from django.db.models import QuerySet
 from django.forms import ModelForm
 from django.http import HttpResponse
 from django.urls import reverse_lazy
 from django.utils.decorators import method_decorator
 from django.views.decorators.debug import sensitive_post_parameters
-from django.views.generic import CreateView
+from django.views.generic import CreateView, UpdateView
 
-from users.forms import EMAIL_IN_USE_MESSAGE, EmailAuthenticationForm, RegistrationForm
+from users.forms import EMAIL_IN_USE_MESSAGE, EmailAuthenticationForm, ProfileForm, RegistrationForm
 from users.models import User
 
 
@@ -60,3 +65,13 @@ class UserLoginView(LoginView):
         "alternative_url": "users:register",
         "alternative_label": "Нет аккаунта? Зарегистрироваться",
     }
+
+
+class ProfileUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
+    form_class = ProfileForm
+    template_name = "users/profile_form.html"
+    success_url = reverse_lazy("users:profile")
+    success_message = "Профиль сохранён."
+
+    def get_object(self, queryset: QuerySet[User] | None = None) -> User:
+        return cast(User, self.request.user)
