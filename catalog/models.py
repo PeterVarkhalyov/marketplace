@@ -1,5 +1,15 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from django.conf import settings
 from django.db import models
 from django.urls import reverse
+
+if TYPE_CHECKING:
+    from django.contrib.auth.models import AnonymousUser
+
+    from users.models import User
 
 
 class Category(models.Model):
@@ -41,6 +51,14 @@ class Product(models.Model):
     price = models.DecimalField(
         max_digits=38, decimal_places=18, verbose_name="Цена", help_text="Введите цену за единицу продукта"
     )
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="products",
+        null=True,
+        blank=True,
+        verbose_name="Владелец",
+    )
     is_published = models.BooleanField(default=False, verbose_name="Опубликовано")
     created_at = models.DateTimeField(
         auto_now_add=True, verbose_name="Дата создания", help_text="Дата и время создания записи"
@@ -54,6 +72,14 @@ class Product(models.Model):
         verbose_name_plural = "Продукты"
         ordering = ["category", "name", "price"]
         permissions = (("can_unpublish_product", "Может отменять публикацию продукта"),)
+
+    def is_owned_by(self, user: User | AnonymousUser) -> bool:
+        return user.is_authenticated and self.owner_id == user.pk
+
+    def can_be_deleted_by(self, user: User | AnonymousUser) -> bool:
+        return self.is_owned_by(user) or (
+            user.has_perm("catalog.delete_product") and user.groups.filter(name="product_moderator").exists()
+        )
 
     def get_absolute_url(self) -> str:
         return reverse("catalog:product_detail", kwargs={"pk": self.pk})

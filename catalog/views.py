@@ -1,11 +1,15 @@
+from __future__ import annotations
+
 from typing import Any
 
 from django.contrib import messages
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import QuerySet
 from django.db.models.functions import Now
+from django.forms import ModelForm
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect
 from django.urls import reverse_lazy
@@ -72,6 +76,14 @@ class ProductDetailView(DetailView):
     template_name = "product_detail.html"
     context_object_name = "product"
 
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
+        product = self.object
+        if product is not None:
+            context["can_edit_product"] = product.is_owned_by(self.request.user)
+            context["can_delete_product"] = product.can_be_deleted_by(self.request.user)
+        return context
+
 
 class ProductCreateView(SuccessMessageMixin, CreateView):
     """Создать новый продукт на основании данных формы."""
@@ -79,6 +91,10 @@ class ProductCreateView(SuccessMessageMixin, CreateView):
     form_class = ProductForm
     template_name = "product_form.html"
     success_message = "Товар «%(name)s» успешно добавлен."
+
+    def form_valid(self, form: ModelForm[Any]) -> HttpResponse:
+        form.instance.owner_id = self.request.user.pk
+        return super().form_valid(form)
 
 
 class ProductUpdateView(SuccessMessageMixin, UpdateView):
@@ -88,6 +104,12 @@ class ProductUpdateView(SuccessMessageMixin, UpdateView):
     form_class = ProductForm
     template_name = "product_form.html"
     success_message = "Товар «%(name)s» успешно обновлён."
+
+    def get_object(self, queryset: QuerySet[Product] | None = None) -> Product:
+        product: Product = super().get_object(queryset)
+        if not product.is_owned_by(self.request.user):
+            raise PermissionDenied("Редактировать товар может только его владелец.")
+        return product
 
     def get_queryset(self) -> QuerySet[Product]:
         queryset = super().get_queryset()
@@ -128,13 +150,18 @@ class ProductUnpublishView(ProductPublicationView):
     success_message = "Товар снят с публикации."
 
 
-class ProductDeleteView(PermissionRequiredMixin, SuccessMessageMixin, DeleteView):
+class ProductDeleteView(SuccessMessageMixin, DeleteView):
     """Удалить товар после отправки формы подтверждения."""
 
     model = Product
-    permission_required = "catalog.delete_product"
     template_name = "product_confirm_delete.html"
     context_object_name = "product"
     http_method_names = ["get", "post", "head", "options"]
     success_url = reverse_lazy("catalog:home")
     success_message = "Товар удалён."
+
+    def get_object(self, queryset: QuerySet[Product] | None = None) -> Product:
+        product: Product = super().get_object(queryset)
+        if not product.can_be_deleted_by(self.request.user):
+            raise PermissionDenied("Удалить товар может его владелец или модератор каталога.")
+        return product

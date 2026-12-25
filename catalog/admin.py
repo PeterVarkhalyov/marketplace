@@ -1,4 +1,8 @@
+from __future__ import annotations
+
 from django.contrib import admin
+from django.forms import ModelForm
+from django.http import HttpRequest
 
 from catalog.forms import ProductForm
 from catalog.models import Category, Contact, Product
@@ -19,12 +23,26 @@ class CategoryAdmin(admin.ModelAdmin):
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
     form = ProductForm
-    list_display = ("id", "name", "price", "category")
+    list_display = ("id", "name", "price", "category", "owner")
+    list_select_related = ("category", "owner")
     list_filter = ("category",)
     search_fields = (
         "name",
         "description",
     )
+
+    def save_model(self, request: HttpRequest, obj: Product, form: ModelForm[Product], change: bool) -> None:
+        if not change:
+            obj.owner_id = request.user.pk
+        super().save_model(request, obj, form, change)
+
+    def has_change_permission(self, request: HttpRequest, obj: Product | None = None) -> bool:
+        return super().has_change_permission(request, obj) and (obj is None or obj.is_owned_by(request.user))
+
+    def has_delete_permission(self, request: HttpRequest, obj: Product | None = None) -> bool:
+        if obj is None:
+            return super().has_delete_permission(request, obj)
+        return obj.can_be_deleted_by(request.user)
 
 
 @admin.register(Contact)
