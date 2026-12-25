@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from django import forms
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files import File
 
@@ -16,38 +17,14 @@ PRODUCT_IMAGE_EXTENSIONS = {
     "image/png": {".png"},
 }
 
-FORBIDDEN_PRODUCT_WORDS = (
-    "казино",
-    "криптовалюта",
-    "крипта",
-    "биржа",
-    "дешево",
-    "дёшево",
-    "бесплатно",
-    "обман",
-    "полиция",
-    "радар",
-    "casino",
-    "cryptocurrency",
-    "cryptocurrencies",
-    "crypto",
-    "exchange",
-    "cheap",
-    "free",
-    "fraud",
-    "deception",
-    "scam",
-    "police",
-    "radar",
-)
-FORBIDDEN_PRODUCT_WORD_PATTERN = re.compile(
-    r"\b(?:" + "|".join(map(re.escape, FORBIDDEN_PRODUCT_WORDS)) + r")\b",
-    re.IGNORECASE,
-)
-
 
 def validate_product_text(value: str | None) -> None:
-    match = FORBIDDEN_PRODUCT_WORD_PATTERN.search(value or "")
+    words: tuple[str, ...] = settings.FORBIDDEN_PRODUCT_WORDS
+    if not value or not words:
+        return
+
+    pattern = r"\b(?:" + "|".join(map(re.escape, words)) + r")\b"
+    match = re.search(pattern, value, re.IGNORECASE)
     if match:
         raise ValidationError(
             "Слово «%(word)s» нельзя использовать в товаре.",

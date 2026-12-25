@@ -102,6 +102,31 @@ STATIC_URL = "static/"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+FORBIDDEN_PRODUCT_WORDS = (
+    "казино",
+    "криптовалюта",
+    "крипта",
+    "биржа",
+    "дешево",
+    "дёшево",
+    "бесплатно",
+    "обман",
+    "полиция",
+    "радар",
+    "casino",
+    "cryptocurrency",
+    "cryptocurrencies",
+    "crypto",
+    "exchange",
+    "cheap",
+    "free",
+    "fraud",
+    "deception",
+    "scam",
+    "police",
+    "radar",
+)
+
 EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
 EMAIL_HOST = os.getenv("EMAIL_HOST", "")
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))

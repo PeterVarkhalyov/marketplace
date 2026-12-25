@@ -2,7 +2,6 @@ from typing import cast
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.mail import send_mail
@@ -67,7 +66,7 @@ class UserLoginView(LoginView):
     }
 
 
-class ProfileUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
+class ProfileUpdateView(SuccessMessageMixin, UpdateView):
     form_class = ProfileForm
     template_name = "users/profile_form.html"
     success_url = reverse_lazy("users:profile")
