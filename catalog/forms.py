@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from django import forms
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files import File
 
@@ -16,38 +17,14 @@ PRODUCT_IMAGE_EXTENSIONS = {
     "image/png": {".png"},
 }
 
-FORBIDDEN_PRODUCT_WORDS = (
-    "казино",
-    "криптовалюта",
-    "крипта",
-    "биржа",
-    "дешево",
-    "дёшево",
-    "бесплатно",
-    "обман",
-    "полиция",
-    "радар",
-    "casino",
-    "cryptocurrency",
-    "cryptocurrencies",
-    "crypto",
-    "exchange",
-    "cheap",
-    "free",
-    "fraud",
-    "deception",
-    "scam",
-    "police",
-    "radar",
-)
-FORBIDDEN_PRODUCT_WORD_PATTERN = re.compile(
-    r"\b(?:" + "|".join(map(re.escape, FORBIDDEN_PRODUCT_WORDS)) + r")\b",
-    re.IGNORECASE,
-)
-
 
 def validate_product_text(value: str | None) -> None:
-    match = FORBIDDEN_PRODUCT_WORD_PATTERN.search(value or "")
+    words: tuple[str, ...] = settings.FORBIDDEN_PRODUCT_WORDS
+    if not value or not words:
+        return
+
+    pattern = r"\b(?:" + "|".join(map(re.escape, words)) + r")\b"
+    match = re.search(pattern, value, re.IGNORECASE)
     if match:
         raise ValidationError(
             "Слово «%(word)s» нельзя использовать в товаре.",
@@ -95,7 +72,7 @@ class ProductImageField(forms.ImageField):
 
         # Django определяет тип контента с помощью Pillow во время валидации изображений.
         image_type = getattr(image_file, "content_type", None)
-        allowed_extensions = PRODUCT_IMAGE_EXTENSIONS.get(image_type)
+        allowed_extensions = PRODUCT_IMAGE_EXTENSIONS.get(image_type) if isinstance(image_type, str) else None
         if allowed_extensions is None:
             raise ValidationError("Загрузите изображение в формате JPEG, WebP или PNG.", code="invalid_image_format")
 
@@ -130,12 +107,12 @@ class ProductForm(forms.ModelForm):
             attrs["class"] = f"{attrs.get('class', '')} {css_class}".strip()
 
     def clean_name(self) -> str:
-        name = self.cleaned_data["name"]
+        name: str = self.cleaned_data["name"]
         validate_product_text(name)
         return name
 
     def clean_description(self) -> str | None:
-        description = self.cleaned_data["description"]
+        description: str = self.cleaned_data["description"]
         validate_product_text(description)
         return description
 

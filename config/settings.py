@@ -23,7 +23,12 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "catalog",
     "blog.apps.BlogConfig",
+    "users",
 ]
+
+AUTH_USER_MODEL = "users.User"
+LOGIN_URL = "users:login"
+LOGIN_REDIRECT_URL = "catalog:home"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -96,6 +101,31 @@ STATIC_URL = "static/"
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+FORBIDDEN_PRODUCT_WORDS = (
+    "казино",
+    "криптовалюта",
+    "крипта",
+    "биржа",
+    "дешево",
+    "дёшево",
+    "бесплатно",
+    "обман",
+    "полиция",
+    "радар",
+    "casino",
+    "cryptocurrency",
+    "cryptocurrencies",
+    "crypto",
+    "exchange",
+    "cheap",
+    "free",
+    "fraud",
+    "deception",
+    "scam",
+    "police",
+    "radar",
+)
 
 EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
 EMAIL_HOST = os.getenv("EMAIL_HOST", "")
