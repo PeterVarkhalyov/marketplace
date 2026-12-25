@@ -8,6 +8,8 @@ from catalog.views import (
     ProductCreateView,
     ProductDeleteView,
     ProductDetailView,
+    ProductPublishView,
+    ProductUnpublishView,
     ProductUpdateView,
 )
 
@@ -19,5 +21,7 @@ urlpatterns = [
     path("products/create/", login_required(ProductCreateView.as_view()), name="product_create"),
     path("products/<int:pk>/", login_required(ProductDetailView.as_view()), name="product_detail"),
     path("products/<int:pk>/edit/", login_required(ProductUpdateView.as_view()), name="product_update"),
+    path("products/<int:pk>/publish/", login_required(ProductPublishView.as_view()), name="product_publish"),
+    path("products/<int:pk>/unpublish/", login_required(ProductUnpublishView.as_view()), name="product_unpublish"),
     path("products/<int:pk>/delete/", login_required(ProductDeleteView.as_view()), name="product_delete"),
 ]

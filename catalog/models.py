@@ -41,6 +41,7 @@ class Product(models.Model):
     price = models.DecimalField(
         max_digits=38, decimal_places=18, verbose_name="Цена", help_text="Введите цену за единицу продукта"
     )
+    is_published = models.BooleanField(default=False, verbose_name="Опубликовано")
     created_at = models.DateTimeField(
         auto_now_add=True, verbose_name="Дата создания", help_text="Дата и время создания записи"
     )
@@ -52,6 +53,7 @@ class Product(models.Model):
         verbose_name = "Продукт"
         verbose_name_plural = "Продукты"
         ordering = ["category", "name", "price"]
+        permissions = (("can_unpublish_product", "Может отменять публикацию продукта"),)
 
     def get_absolute_url(self) -> str:
         return reverse("catalog:product_detail", kwargs={"pk": self.pk})
