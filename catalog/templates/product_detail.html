@@ -37,7 +37,7 @@
                         <dt class="col-sm-4">Описание</dt>
                         <dd class="col-sm-8">{{ product.description|default:"Описание отсутствует" }}</dd>
 
-                        {% if user.is_staff %}
+                        {% if user.is_staff or can_edit_product %}
                             <dt class="col-sm-4">Статус публикации</dt>
                             <dd class="col-sm-8">{{ product.is_published|yesno:"Опубликовано,Не опубликовано" }}</dd>
                         {% endif %}
@@ -62,12 +62,12 @@
                             <a href="{% url 'catalog:product_update' product.pk %}"
                                class="btn btn-outline-primary">Редактировать</a>
                         {% endif %}
-                        {% if product.is_published and perms.catalog.can_unpublish_product %}
+                        {% if product.is_published and can_change_publication %}
                             <form method="post" action="{% url 'catalog:product_unpublish' product.pk %}">
                                 {% csrf_token %}
                                 <button type="submit" class="btn btn-outline-warning">Снять с публикации</button>
                             </form>
-                        {% elif not product.is_published and perms.catalog.change_product %}
+                        {% elif not product.is_published and can_change_publication %}
                             <form method="post" action="{% url 'catalog:product_publish' product.pk %}">
                                 {% csrf_token %}
                                 <button type="submit" class="btn btn-outline-success">Опубликовать</button>

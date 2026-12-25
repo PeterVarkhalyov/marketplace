@@ -27,7 +27,7 @@
                     {% endif %}
                     <div class="card-header">
                         <h4 class="my-0 fw-normal">{{ product.name }}</h4>
-                        {% if user.is_staff %}
+                        {% if user.is_staff or user.is_authenticated and product.owner_id == user.pk %}
                             <span class="badge mt-2 {{ product.is_published|yesno:'text-bg-success,text-bg-secondary' }}">
                                 {{ product.is_published|yesno:"Опубликовано,Не опубликовано" }}
                             </span>

@@ -1,4 +1,13 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from django.db import models
+
+if TYPE_CHECKING:
+    from django.contrib.auth.models import AnonymousUser
+
+    from users.models import User
 
 
 class BlogPost(models.Model):
@@ -22,3 +31,17 @@ class BlogPost(models.Model):
 
     def __str__(self) -> str:
         return self.title
+
+
+def can_manage_blog_content(user: User | AnonymousUser) -> bool:
+    return (
+        user.is_authenticated
+        and user.is_active
+        and (user.is_superuser or user.groups.filter(name="blog_content_manager").exists())
+    )
+
+
+def visible_blog_posts(queryset: models.QuerySet[BlogPost], user: User | AnonymousUser) -> models.QuerySet[BlogPost]:
+    if can_manage_blog_content(user):
+        return queryset
+    return queryset.filter(is_published=True)

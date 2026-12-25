@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 from django.contrib import admin
+from django.db.models import QuerySet
 from django.forms import ModelForm
 from django.http import HttpRequest
 
 from catalog.forms import ProductForm
-from catalog.models import Category, Contact, Product
+from catalog.models import Category, Contact, Product, visible_products
 
 
 @admin.register(Category)
@@ -31,13 +32,16 @@ class ProductAdmin(admin.ModelAdmin):
         "description",
     )
 
+    def get_queryset(self, request: HttpRequest) -> QuerySet[Product]:
+        return visible_products(super().get_queryset(request), request.user)
+
     def save_model(self, request: HttpRequest, obj: Product, form: ModelForm[Product], change: bool) -> None:
         if not change:
             obj.owner_id = request.user.pk
         super().save_model(request, obj, form, change)
 
     def has_change_permission(self, request: HttpRequest, obj: Product | None = None) -> bool:
-        return super().has_change_permission(request, obj) and (obj is None or obj.is_owned_by(request.user))
+        return super().has_change_permission(request, obj) and (obj is None or obj.can_be_edited_by(request.user))
 
     def has_delete_permission(self, request: HttpRequest, obj: Product | None = None) -> bool:
         if obj is None:

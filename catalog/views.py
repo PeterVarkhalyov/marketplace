@@ -3,21 +3,20 @@ from __future__ import annotations
 from typing import Any
 
 from django.contrib import messages
-from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import QuerySet
-from django.db.models.functions import Now
 from django.forms import ModelForm
-from django.http import Http404, HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect
 from django.urls import reverse_lazy
 from django.views import View
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, TemplateView, UpdateView
+from django.views.generic.detail import SingleObjectMixin
 
 from catalog.forms import ContactForm, ProductForm
-from catalog.models import Contact, Product
+from catalog.models import Contact, Product, visible_products
 
 
 class HomeView(ListView):
@@ -33,10 +32,7 @@ class HomeView(ListView):
         latest_products = list(products_queryset.order_by("-created_at", "-id")[:5])
         print("Последние 5 созданных продуктов:", latest_products)
 
-        if not self.request.user.is_authenticated:
-            products_queryset = products_queryset.filter(is_published=True)
-
-        return products_queryset.select_related("category")
+        return visible_products(products_queryset, self.request.user).select_related("category")
 
 
 class ContactsView(TemplateView):
@@ -68,7 +64,14 @@ class ContactsView(TemplateView):
         return self.render_to_response(self.get_context_data(form=form))
 
 
-class ProductDetailView(DetailView):
+class ProductVisibilityMixin(SingleObjectMixin):
+    request: HttpRequest
+
+    def get_queryset(self) -> QuerySet[Product]:
+        return visible_products(super().get_queryset(), self.request.user)
+
+
+class ProductDetailView(ProductVisibilityMixin, DetailView):
     """Отобразить подробную информацию о выбранном продукте."""
 
     model = Product
@@ -80,8 +83,11 @@ class ProductDetailView(DetailView):
         context = super().get_context_data(**kwargs)
         product = self.object
         if product is not None:
-            context["can_edit_product"] = product.is_owned_by(self.request.user)
+            context["can_edit_product"] = product.can_be_edited_by(self.request.user)
             context["can_delete_product"] = product.can_be_deleted_by(self.request.user)
+            context["can_change_publication"] = product.can_change_publication(
+                self.request.user, publish=not product.is_published
+            )
         return context
 
 
@@ -97,7 +103,7 @@ class ProductCreateView(SuccessMessageMixin, CreateView):
         return super().form_valid(form)
 
 
-class ProductUpdateView(SuccessMessageMixin, UpdateView):
+class ProductUpdateView(SuccessMessageMixin, ProductVisibilityMixin, UpdateView):
     """Редактировать существующий товар."""
 
     model = Product
@@ -107,8 +113,8 @@ class ProductUpdateView(SuccessMessageMixin, UpdateView):
 
     def get_object(self, queryset: QuerySet[Product] | None = None) -> Product:
         product: Product = super().get_object(queryset)
-        if not product.is_owned_by(self.request.user):
-            raise PermissionDenied("Редактировать товар может только его владелец.")
+        if not product.can_be_edited_by(self.request.user):
+            raise PermissionDenied("Редактировать товар может его владелец или суперпользователь.")
         return product
 
     def get_queryset(self) -> QuerySet[Product]:
@@ -123,34 +129,40 @@ class ProductUpdateView(SuccessMessageMixin, UpdateView):
         return super().post(request, *args, **kwargs)
 
 
-class ProductPublicationView(PermissionRequiredMixin, View):
+class ProductPublicationView(ProductVisibilityMixin, View):
     """Изменить статус публикации товара."""
 
+    model = Product
     published: bool
     success_message: str
 
+    @transaction.atomic
     def post(self, request: HttpRequest, pk: int) -> HttpResponse:
-        products = Product.objects.filter(pk=pk)
-        if products.filter(is_published=not self.published).update(is_published=self.published, updated_at=Now()):
+        products = self.get_queryset()
+        product: Product = self.get_object(products.select_for_update())
+        if not product.can_change_publication(request.user, publish=self.published):
+            raise PermissionDenied("У вас нет права изменить статус публикации этого товара.")
+
+        if product.is_published != self.published:
+            product.is_published = self.published
+            product.save(update_fields=("is_published", "updated_at"))
             messages.success(request, self.success_message)
-        elif not products.exists():
-            raise Http404("Товар не найден.")
+            if not self.published and not products.filter(pk=pk).exists():
+                return redirect("catalog:home")
         return redirect("catalog:product_detail", pk=pk)
 
 
 class ProductPublishView(ProductPublicationView):
-    permission_required = "catalog.change_product"
     published = True
     success_message = "Товар опубликован."
 
 
 class ProductUnpublishView(ProductPublicationView):
-    permission_required = "catalog.can_unpublish_product"
     published = False
     success_message = "Товар снят с публикации."
 
 
-class ProductDeleteView(SuccessMessageMixin, DeleteView):
+class ProductDeleteView(SuccessMessageMixin, ProductVisibilityMixin, DeleteView):
     """Удалить товар после отправки формы подтверждения."""
 
     model = Product
@@ -163,5 +175,5 @@ class ProductDeleteView(SuccessMessageMixin, DeleteView):
     def get_object(self, queryset: QuerySet[Product] | None = None) -> Product:
         product: Product = super().get_object(queryset)
         if not product.can_be_deleted_by(self.request.user):
-            raise PermissionDenied("Удалить товар может его владелец или модератор каталога.")
+            raise PermissionDenied("Удалить товар может его владелец, модератор каталога или суперпользователь.")
         return product
