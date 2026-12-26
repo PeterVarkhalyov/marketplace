@@ -5,34 +5,80 @@ from typing import Any
 from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Page
 from django.db import transaction
 from django.db.models import QuerySet
 from django.forms import ModelForm
 from django.http import HttpRequest, HttpResponse
-from django.shortcuts import redirect
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
+from django.utils.functional import cached_property
 from django.views import View
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, TemplateView, UpdateView
 from django.views.generic.detail import SingleObjectMixin
 
 from catalog.forms import ContactForm, ProductForm
-from catalog.models import Contact, Product, visible_products
+from catalog.models import Category, Contact, Product, visible_products
+from catalog.services import get_cached_products, get_products_by_category
 
 
-class HomeView(ListView):
-    """Отобразить главную страницу каталога."""
+class ProductListView(ListView):
+    """Подставить кэшированные товары после фильтрации и пагинации."""
 
     model = Product
-    template_name = "home.html"
     context_object_name = "products"
     paginate_by = 6
 
+    def get_page_products(self, queryset: QuerySet[Product]) -> list[Product]:
+        return get_cached_products(queryset)
+
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
+        queryset: QuerySet[Product] = context["products"]
+        page: Page[Product] = context["page_obj"]
+        products = self.get_page_products(queryset)
+        page.object_list = products
+        context["products"] = context["object_list"] = products
+        return context
+
+
+class HomeView(ProductListView):
+    """Отобразить главную страницу каталога."""
+
+    template_name = "home.html"
+
     def get_queryset(self) -> QuerySet[Product]:
         products_queryset = Product.objects.all()
-        latest_products = list(products_queryset.order_by("-created_at", "-id")[:5])
+        latest_products = list(products_queryset.order_by("-created_at", "-id").only("name")[:5])
         print("Последние 5 созданных продуктов:", latest_products)
 
-        return visible_products(products_queryset, self.request.user).select_related("category")
+        return visible_products(products_queryset, self.request.user).order_by("category", "name", "price", "pk")
+
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
+        context["categories"] = Category.objects.order_by("name")
+        return context
+
+
+class CategoryProductsView(ProductListView):
+    """Отобразить товары выбранной категории."""
+
+    template_name = "category_products.html"
+
+    @cached_property
+    def category(self) -> Category:
+        return get_object_or_404(Category, pk=self.kwargs["pk"])
+
+    def get_queryset(self) -> QuerySet[Product]:
+        return visible_products(get_products_by_category(self.category.pk), self.request.user)
+
+    def get_page_products(self, queryset: QuerySet[Product]) -> list[Product]:
+        return get_cached_products(queryset, category_id=self.category.pk)
+
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
+        context["category"] = self.category
+        return context
 
 
 class ContactsView(TemplateView):
@@ -84,6 +130,7 @@ class ProductDetailView(ProductVisibilityMixin, DetailView):
         product = self.object
         if product is not None:
             context["can_edit_product"] = product.can_be_edited_by(self.request.user)
+            context["show_product_status"] = self.request.user.is_staff or context["can_edit_product"]
             context["can_delete_product"] = product.can_be_deleted_by(self.request.user)
             context["can_change_publication"] = product.can_change_publication(
                 self.request.user, publish=not product.is_published
