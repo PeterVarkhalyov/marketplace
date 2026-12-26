@@ -84,6 +84,7 @@ class ProductDetailView(ProductVisibilityMixin, DetailView):
         product = self.object
         if product is not None:
             context["can_edit_product"] = product.can_be_edited_by(self.request.user)
+            context["show_product_status"] = self.request.user.is_staff or context["can_edit_product"]
             context["can_delete_product"] = product.can_be_deleted_by(self.request.user)
             context["can_change_publication"] = product.can_change_publication(
                 self.request.user, publish=not product.is_published

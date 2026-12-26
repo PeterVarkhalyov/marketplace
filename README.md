@@ -120,8 +120,8 @@ poetry run python manage.py runserver
 
 ### Кэш Redis
 
-Кэш Django по умолчанию использует встроенный `RedisCache` и подключается к
-серверу по `REDIS_URL`. Локальный адрес по умолчанию — `redis://127.0.0.1:6379/1`.
+Кэш Django использует встроенный `RedisCache` и подключается к серверу по
+`REDIS_URL`. Для локального сервера укажите `redis://127.0.0.1:6379/1` в `.env`.
 Убедитесь, что Redis запущен. [Инструкция по установке Redis](https://redis.io/docs/latest/getting-started/installation/)
 
 Команда ниже записывает временное значение в кэш, выводит `ok` и удаляет ключ.
@@ -129,6 +129,11 @@ poetry run python manage.py runserver
 ```powershell
 poetry run python manage.py shell -c "from uuid import uuid4; from django.core.cache import cache; key = 'check:' + uuid4().hex; cache.set(key, 'ok', timeout=30); print(cache.get(key)); cache.delete(key)"
 ```
+
+Блок с данными на странице товара хранится в Redis 5 минут. Ключ учитывает
+товар, время его изменения, категорию, статус публикации и право видеть этот
+статус. После редактирования товара карточка загружает его актуальные данные.
+Доступ к карточке и кнопки управления проверяются при каждом запросе.
 
 ## Регистрация, вход и профиль
 
