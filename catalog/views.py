@@ -29,11 +29,14 @@ class ProductListView(ListView):
     context_object_name = "products"
     paginate_by = 6
 
+    def get_page_products(self, queryset: QuerySet[Product]) -> list[Product]:
+        return get_cached_products(queryset)
+
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)
         queryset: QuerySet[Product] = context["products"]
         page: Page[Product] = context["page_obj"]
-        products = get_cached_products(queryset)
+        products = self.get_page_products(queryset)
         page.object_list = products
         context["products"] = context["object_list"] = products
         return context
@@ -68,6 +71,9 @@ class CategoryProductsView(ProductListView):
 
     def get_queryset(self) -> QuerySet[Product]:
         return visible_products(get_products_by_category(self.category.pk), self.request.user)
+
+    def get_page_products(self, queryset: QuerySet[Product]) -> list[Product]:
+        return get_cached_products(queryset, category_id=self.category.pk)
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)
