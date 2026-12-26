@@ -5,6 +5,7 @@ from typing import Any
 from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Page
 from django.db import transaction
 from django.db.models import QuerySet
 from django.forms import ModelForm
@@ -18,23 +19,37 @@ from django.views.generic.detail import SingleObjectMixin
 
 from catalog.forms import ContactForm, ProductForm
 from catalog.models import Category, Contact, Product, visible_products
-from catalog.services import get_products_by_category
+from catalog.services import get_cached_products, get_products_by_category
 
 
-class HomeView(ListView):
-    """Отобразить главную страницу каталога."""
+class ProductListView(ListView):
+    """Подставить кэшированные товары после фильтрации и пагинации."""
 
     model = Product
-    template_name = "home.html"
     context_object_name = "products"
     paginate_by = 6
 
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
+        queryset: QuerySet[Product] = context["products"]
+        page: Page[Product] = context["page_obj"]
+        products = get_cached_products(queryset)
+        page.object_list = products
+        context["products"] = context["object_list"] = products
+        return context
+
+
+class HomeView(ProductListView):
+    """Отобразить главную страницу каталога."""
+
+    template_name = "home.html"
+
     def get_queryset(self) -> QuerySet[Product]:
         products_queryset = Product.objects.all()
-        latest_products = list(products_queryset.order_by("-created_at", "-id")[:5])
+        latest_products = list(products_queryset.order_by("-created_at", "-id").only("name")[:5])
         print("Последние 5 созданных продуктов:", latest_products)
 
-        return visible_products(products_queryset, self.request.user).select_related("category")
+        return visible_products(products_queryset, self.request.user).order_by("category", "name", "price", "pk")
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)
@@ -42,13 +57,10 @@ class HomeView(ListView):
         return context
 
 
-class CategoryProductsView(ListView):
+class CategoryProductsView(ProductListView):
     """Отобразить товары выбранной категории."""
 
-    model = Product
     template_name = "category_products.html"
-    context_object_name = "products"
-    paginate_by = 6
 
     @cached_property
     def category(self) -> Category:
