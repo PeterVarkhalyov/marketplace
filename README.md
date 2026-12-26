@@ -42,6 +42,7 @@
 - Python 3.12 или новее;
 - Django 6.1;
 - PostgreSQL;
+- Redis для кэша Django;
 - Psycopg 2;
 - Pillow;
 - Bootstrap 5.3;
@@ -79,6 +80,8 @@
    DB_USER=postgres
    DB_PASSWORD=your-password
 
+   REDIS_URL=redis://127.0.0.1:6379/1
+
    EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend
    DEFAULT_FROM_EMAIL=noreply@example.com
    BLOG_NOTIFICATION_EMAIL=owner@example.com
@@ -114,6 +117,18 @@ poetry run python manage.py runserver
 
 После запуска приложение доступно по адресу
 <http://127.0.0.1:8000/>.
+
+### Кэш Redis
+
+Кэш Django по умолчанию использует встроенный `RedisCache` и подключается к
+серверу по `REDIS_URL`. Локальный адрес по умолчанию — `redis://127.0.0.1:6379/1`.
+Убедитесь, что Redis запущен. [Инструкция по установке Redis](https://redis.io/docs/latest/getting-started/installation/)
+
+Команда ниже записывает временное значение в кэш, выводит `ok` и удаляет ключ.
+
+```powershell
+poetry run python manage.py shell -c "from uuid import uuid4; from django.core.cache import cache; key = 'check:' + uuid4().hex; cache.set(key, 'ok', timeout=30); print(cache.get(key)); cache.delete(key)"
+```
 
 ## Регистрация, вход и профиль
 
