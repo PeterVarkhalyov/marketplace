@@ -1,0 +1,15 @@
+{% extends "home.html" %}
+
+{% block title %}{{ category.name }} — Skystore{% endblock %}
+
+{% block page_header %}
+    <div class="pricing-header px-3 py-3 pt-md-5 pb-md-4 mx-auto text-center">
+        <h1 class="display-4">{{ category.name }}</h1>
+        {% if category.description %}
+            <p class="lead">{{ category.description }}</p>
+        {% endif %}
+        <a href="{% url 'catalog:home' %}" class="btn btn-outline-primary">Все товары</a>
+    </div>
+{% endblock %}
+
+{% block empty_catalog %}В этой категории пока нет доступных товаров.{% endblock %}

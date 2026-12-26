@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load cache %}
 
 {% block title %}{{ product.name }} — Skystore{% endblock %}
 
@@ -18,45 +19,47 @@
             </div>
             <div class="col-md-7">
                 <div class="card-body p-4">
-                    <h1 class="card-title mb-3">{{ product.name }}</h1>
-                    <p class="fs-3 fw-semibold text-primary">{{ product.price|floatformat:2 }} ₽</p>
+                    {% cache 300 catalog_product_details_v2 product.pk product.updated_at product.category_id product.category.name product.is_published show_product_status using="default" %}
+                        <h1 class="card-title mb-3">{{ product.name }}</h1>
+                        <p class="fs-3 fw-semibold text-primary">{{ product.price|floatformat:2 }} ₽</p>
 
-                    <dl class="row mb-0">
-                        <dt class="col-sm-4">ID товара</dt>
-                        <dd class="col-sm-8">{{ product.id }}</dd>
+                        <dl class="row mb-0">
+                            <dt class="col-sm-4">ID товара</dt>
+                            <dd class="col-sm-8">{{ product.id }}</dd>
 
-                        <dt class="col-sm-4">Категория</dt>
-                        <dd class="col-sm-8">
-                            {% if product.category %}
-                                {{ product.category.name }}
-                            {% else %}
-                                Без категории
+                            <dt class="col-sm-4">Категория</dt>
+                            <dd class="col-sm-8">
+                                {% if product.category %}
+                                    <a href="{% url 'catalog:category_products' product.category_id %}">{{ product.category.name }}</a>
+                                {% else %}
+                                    Без категории
+                                {% endif %}
+                            </dd>
+
+                            <dt class="col-sm-4">Описание</dt>
+                            <dd class="col-sm-8">{{ product.description|default:"Описание отсутствует" }}</dd>
+
+                            {% if show_product_status %}
+                                <dt class="col-sm-4">Статус публикации</dt>
+                                <dd class="col-sm-8">{{ product.is_published|yesno:"Опубликовано,Не опубликовано" }}</dd>
                             {% endif %}
-                        </dd>
 
-                        <dt class="col-sm-4">Описание</dt>
-                        <dd class="col-sm-8">{{ product.description|default:"Описание отсутствует" }}</dd>
+                            <dt class="col-sm-4">Изображение</dt>
+                            <dd class="col-sm-8">
+                                {% if product.image %}
+                                    {{ product.image.name }}
+                                {% else %}
+                                    Не загружено
+                                {% endif %}
+                            </dd>
 
-                        {% if user.is_staff or can_edit_product %}
-                            <dt class="col-sm-4">Статус публикации</dt>
-                            <dd class="col-sm-8">{{ product.is_published|yesno:"Опубликовано,Не опубликовано" }}</dd>
-                        {% endif %}
+                            <dt class="col-sm-4">Дата создания</dt>
+                            <dd class="col-sm-8">{{ product.created_at|date:"d.m.Y H:i" }}</dd>
 
-                        <dt class="col-sm-4">Изображение</dt>
-                        <dd class="col-sm-8">
-                            {% if product.image %}
-                                {{ product.image.name }}
-                            {% else %}
-                                Не загружено
-                            {% endif %}
-                        </dd>
-
-                        <dt class="col-sm-4">Дата создания</dt>
-                        <dd class="col-sm-8">{{ product.created_at|date:"d.m.Y H:i" }}</dd>
-
-                        <dt class="col-sm-4">Дата изменения</dt>
-                        <dd class="col-sm-8">{{ product.updated_at|date:"d.m.Y H:i" }}</dd>
-                    </dl>
+                            <dt class="col-sm-4">Дата изменения</dt>
+                            <dd class="col-sm-8">{{ product.updated_at|date:"d.m.Y H:i" }}</dd>
+                        </dl>
+                    {% endcache %}
                     <div class="d-flex flex-wrap gap-2 mt-3">
                         {% if can_edit_product %}
                             <a href="{% url 'catalog:product_update' product.pk %}"

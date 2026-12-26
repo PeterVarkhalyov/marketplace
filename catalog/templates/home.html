@@ -3,9 +3,17 @@
 {% block title %}Каталог — Skystore{% endblock %}
 
 {% block page_header %}
-    <div class="pricing-header px-3 py-3 pt-md-5 pb-md-4 mx-auto text-center">
+    <div id="catalog-categories" class="pricing-header px-3 py-3 pt-md-5 pb-md-4 mx-auto text-center">
         <h1 class="display-4">Skystore</h1>
         <p class="lead">Комплектующие для сборки и модернизации компьютера</p>
+        {% if categories %}
+            <nav class="d-flex flex-wrap justify-content-center gap-2" aria-label="Категории товаров">
+                {% for category in categories %}
+                    <a href="{% url 'catalog:category_products' category.pk %}"
+                       class="btn btn-sm btn-outline-primary">{{ category.name }}</a>
+                {% endfor %}
+            </nav>
+        {% endif %}
     </div>
 {% endblock %}
 
@@ -38,7 +46,12 @@
                             {{ product.description|default:"Описание отсутствует"|truncatechars:100 }}
                         </p>
                         <p class="text-start text-muted mb-2">
-                            Категория: {{ product.category|default:"Без категории" }}
+                            Категория:
+                            {% if product.category %}
+                                <a href="{% url 'catalog:category_products' product.category_id %}">{{ product.category.name }}</a>
+                            {% else %}
+                                Без категории
+                            {% endif %}
                         </p>
                         <h5 class="card-title text-start mb-3">{{ product.price|floatformat:2 }} ₽</h5>
                         <a href="{% url 'catalog:product_detail' product.pk %}"
@@ -50,7 +63,9 @@
             </div>
         {% empty %}
             <div class="col-12">
-                <div class="alert alert-info text-center">В каталоге пока нет доступных товаров.</div>
+                <div class="alert alert-info text-center">
+                    {% block empty_catalog %}В каталоге пока нет доступных товаров.{% endblock %}
+                </div>
             </div>
         {% endfor %}
     </div>
