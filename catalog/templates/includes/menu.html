@@ -8,7 +8,7 @@
         </span>
     </div>
     <nav class="d-flex flex-wrap justify-content-center gap-2 ms-md-5">
-        <a class="p-2 btn {% if request.resolver_match.url_name == 'home' or request.resolver_match.url_name == 'product_detail' %}btn-primary{% else %}btn-outline-primary{% endif %}"
+        <a class="p-2 btn {% if request.resolver_match.url_name == 'home' or request.resolver_match.url_name == 'product_detail' or request.resolver_match.url_name == 'category_products' %}btn-primary{% else %}btn-outline-primary{% endif %}"
            href="{% url 'catalog:home' %}">
             Каталог
         </a>

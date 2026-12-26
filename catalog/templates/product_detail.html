@@ -19,7 +19,7 @@
             </div>
             <div class="col-md-7">
                 <div class="card-body p-4">
-                    {% cache 300 catalog_product_details product.pk product.updated_at product.category_id product.category.name product.is_published show_product_status using="default" %}
+                    {% cache 300 catalog_product_details_v2 product.pk product.updated_at product.category_id product.category.name product.is_published show_product_status using="default" %}
                         <h1 class="card-title mb-3">{{ product.name }}</h1>
                         <p class="fs-3 fw-semibold text-primary">{{ product.price|floatformat:2 }} ₽</p>
 
@@ -30,7 +30,7 @@
                             <dt class="col-sm-4">Категория</dt>
                             <dd class="col-sm-8">
                                 {% if product.category %}
-                                    {{ product.category.name }}
+                                    <a href="{% url 'catalog:category_products' product.category_id %}">{{ product.category.name }}</a>
                                 {% else %}
                                     Без категории
                                 {% endif %}

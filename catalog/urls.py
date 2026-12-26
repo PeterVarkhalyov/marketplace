@@ -3,6 +3,7 @@ from django.urls import path
 
 from catalog.apps import CatalogConfig
 from catalog.views import (
+    CategoryProductsView,
     ContactsView,
     HomeView,
     ProductCreateView,
@@ -17,6 +18,7 @@ app_name = CatalogConfig.name
 
 urlpatterns = [
     path("", HomeView.as_view(), name="home"),
+    path("categories/<int:pk>/", CategoryProductsView.as_view(), name="category_products"),
     path("contacts/", ContactsView.as_view(), name="contacts"),
     path("products/create/", login_required(ProductCreateView.as_view()), name="product_create"),
     path("products/<int:pk>/", login_required(ProductDetailView.as_view()), name="product_detail"),

@@ -9,14 +9,16 @@ from django.db import transaction
 from django.db.models import QuerySet
 from django.forms import ModelForm
 from django.http import HttpRequest, HttpResponse
-from django.shortcuts import redirect
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
+from django.utils.functional import cached_property
 from django.views import View
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, TemplateView, UpdateView
 from django.views.generic.detail import SingleObjectMixin
 
 from catalog.forms import ContactForm, ProductForm
-from catalog.models import Contact, Product, visible_products
+from catalog.models import Category, Contact, Product, visible_products
+from catalog.services import get_products_by_category
 
 
 class HomeView(ListView):
@@ -33,6 +35,32 @@ class HomeView(ListView):
         print("Последние 5 созданных продуктов:", latest_products)
 
         return visible_products(products_queryset, self.request.user).select_related("category")
+
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
+        context["categories"] = Category.objects.order_by("name")
+        return context
+
+
+class CategoryProductsView(ListView):
+    """Отобразить товары выбранной категории."""
+
+    model = Product
+    template_name = "category_products.html"
+    context_object_name = "products"
+    paginate_by = 6
+
+    @cached_property
+    def category(self) -> Category:
+        return get_object_or_404(Category, pk=self.kwargs["pk"])
+
+    def get_queryset(self) -> QuerySet[Product]:
+        return visible_products(get_products_by_category(self.category.pk), self.request.user)
+
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
+        context["category"] = self.category
+        return context
 
 
 class ContactsView(TemplateView):
