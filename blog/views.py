@@ -2,30 +2,54 @@ from typing import Any
 
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth.mixins import UserPassesTestMixin
 from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import QuerySet
 from django.forms import ModelForm
-from django.http import HttpResponse
+from django.http import HttpRequest, HttpResponse
 from django.urls import reverse, reverse_lazy
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
+from django.views.generic.base import ContextMixin
 
 from blog.forms import BlogPostForm
-from blog.models import BlogPost
+from blog.models import BlogPost, can_manage_blog_content, visible_blog_posts
 
 
-class BlogPostListView(ListView):
+def blog_post_success_url(request: HttpRequest, post: BlogPost) -> str:
+    if post.is_published or can_manage_blog_content(request.user):
+        return reverse("blog:post_detail", kwargs={"pk": post.pk})
+    return reverse("blog:post_list")
+
+
+class BlogPostVisibilityMixin(ContextMixin):
+    request: HttpRequest
+
+    def get_queryset(self) -> QuerySet[BlogPost]:
+        return visible_blog_posts(BlogPost.objects.all(), self.request.user)
+
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
+        context["can_manage_blog_content"] = can_manage_blog_content(self.request.user)
+        return context
+
+
+class BlogPostManagementMixin(UserPassesTestMixin):
+    request: HttpRequest
+
+    def test_func(self) -> bool:
+        return can_manage_blog_content(self.request.user)
+
+
+class BlogPostListView(BlogPostVisibilityMixin, ListView):
     """Вывести список блоговых записей."""
 
     model = BlogPost
     template_name = "blog/post_list.html"
     context_object_name = "posts"
 
-    def get_queryset(self) -> QuerySet[BlogPost]:
-        return BlogPost.objects.filter(is_published=True)
 
-
-class BlogPostDetailView(DetailView):
+class BlogPostDetailView(BlogPostVisibilityMixin, DetailView):
     """Вывести подробную информацию о блоговой записи."""
 
     model = BlogPost
@@ -33,10 +57,11 @@ class BlogPostDetailView(DetailView):
     context_object_name = "post"
 
     def get_object(self, queryset: QuerySet[BlogPost] | None = None) -> BlogPost:
-        post = super().get_object(queryset)
+        if queryset is None:
+            queryset = self.get_queryset()
 
         with transaction.atomic():
-            post = BlogPost.objects.select_for_update().get(pk=post.pk)
+            post: BlogPost = super().get_object(queryset.select_for_update())
             post.views_count += 1
             post.save(update_fields=("views_count",))
 
@@ -51,7 +76,7 @@ class BlogPostDetailView(DetailView):
         return post
 
 
-class BlogPostCreateView(CreateView):
+class BlogPostCreateView(BlogPostManagementMixin, CreateView):
     """Создать блоговую запись."""
 
     model = BlogPost
@@ -66,24 +91,28 @@ class BlogPostCreateView(CreateView):
 
     def get_success_url(self) -> str:
         assert self.object is not None
-        return reverse("blog:post_detail", kwargs={"pk": self.object.pk})
+        return blog_post_success_url(self.request, self.object)
 
 
-class BlogPostUpdateView(UpdateView):
+class BlogPostUpdateView(BlogPostManagementMixin, UpdateView):
     """Изменить блоговую запись."""
 
     model = BlogPost
     form_class = BlogPostForm
     template_name = "blog/post_form.html"
-    success_url = "/blog/{id}/"
 
     def form_valid(self, form: ModelForm) -> HttpResponse:
         response = super().form_valid(form)
+        assert self.object is not None
         messages.success(self.request, f"Запись «{self.object.title}» успешно обновлена.")
         return response
 
+    def get_success_url(self) -> str:
+        assert self.object is not None
+        return blog_post_success_url(self.request, self.object)
 
-class BlogPostDeleteView(DeleteView):
+
+class BlogPostDeleteView(BlogPostManagementMixin, DeleteView):
     """Удалить блоговую запись."""
 
     model = BlogPost

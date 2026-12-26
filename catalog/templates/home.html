@@ -27,6 +27,11 @@
                     {% endif %}
                     <div class="card-header">
                         <h4 class="my-0 fw-normal">{{ product.name }}</h4>
+                        {% if user.is_staff or user.is_authenticated and product.owner_id == user.pk %}
+                            <span class="badge mt-2 {{ product.is_published|yesno:'text-bg-success,text-bg-secondary' }}">
+                                {{ product.is_published|yesno:"Опубликовано,Не опубликовано" }}
+                            </span>
+                        {% endif %}
                     </div>
                     <div class="card-body d-flex flex-column">
                         <p class="card-text text-start flex-grow-1">
@@ -45,7 +50,7 @@
             </div>
         {% empty %}
             <div class="col-12">
-                <div class="alert alert-info text-center">Товары пока не добавлены.</div>
+                <div class="alert alert-info text-center">В каталоге пока нет доступных товаров.</div>
             </div>
         {% endfor %}
     </div>
